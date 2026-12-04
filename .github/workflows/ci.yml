@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    # Cada verificação vira um job separado na aba Actions e roda em paralelo.
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Lint e formatação
+            comando: |
+              .venv/bin/ruff check app/consulta app/shared tests/consulta
+              .venv/bin/black --check app/consulta app/shared tests/consulta
+          - nome: Arquitetura (import-linter)
+            comando: .venv/bin/lint-imports --config ../pyproject.toml
+          - nome: Tipos (pyright)
+            comando: .venv/bin/pyright -p ../pyproject.toml
+          - nome: Testes do módulo Consulta
+            comando: .venv/bin/pytest tests/consulta
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-legacy.txt
+
+      # O venv fica em backend/.venv, o mesmo caminho do ambiente local e da
+      # configuração do pyright no pyproject.toml.
+      # openai-whisper (e o PyTorch que ele traz) fica de fora: só é importado
+      # dentro das funções da Ata e nenhum teste o carrega. O rarfile vem do
+      # requirements-legacy.txt.
+      - name: Instalar dependências
+        run: |
+          python -m venv .venv
+          grep -v '^-r' ../requirements-dev.txt > "$RUNNER_TEMP/ferramentas.txt"
+          grep -E '^rarfile' ../requirements-legacy.txt >> "$RUNNER_TEMP/ferramentas.txt"
+          .venv/bin/pip install -r ../requirements.txt -r "$RUNNER_TEMP/ferramentas.txt"
+
+      - name: ${{ matrix.nome }}
+        run: ${{ matrix.comando }}

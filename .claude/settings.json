@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(backend/.venv/bin/pytest:*)",
+      "Bash(.venv/bin/pytest:*)",
+      "Bash(backend/.venv/bin/ruff:*)",
+      "Bash(.venv/bin/ruff:*)",
+      "Bash(backend/.venv/bin/black:*)",
+      "Bash(.venv/bin/black:*)",
+      "Bash(backend/.venv/bin/lint-imports:*)",
+      "Bash(.venv/bin/lint-imports:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(true
+      "Bash(git reset --hard:*)",
+      "Bash(docker compose down:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*.local)",
+      "Bash(cat .env:*)",
+      "Bash(python -m alembic downgrade:*)",
+      "Bash(.venv/bin/alembic downgrade:*)",
+      "Bash(alembic downgrade:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/formatar_python.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verificar_ao_parar.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

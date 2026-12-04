@@ -1,0 +1,1 @@
+"""Borda HTTP da Consulta."""
