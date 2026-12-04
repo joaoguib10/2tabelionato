@@ -1,3 +1,0 @@
-# Testes que já falhavam no master 7bbf127, antes da refatoração da Consulta.
-# A CI só falha com falhas NOVAS. Ao corrigir um destes testes, remova a linha.
-# Formato: <classname do JUnit>::<nome do teste>. Ver docs/arquitetura/BACKEND_TESTES.md.

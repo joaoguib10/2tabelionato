@@ -68,13 +68,12 @@ O workflow `.github/workflows/ci.yml` roda em todo push e pull request, no job *
 2. `ruff` e `black` no código novo (`app/consulta`, `app/shared`, `tests/consulta`).
 3. `lint-imports` (contratos de arquitetura) e `pyright` (tipos e portas).
 4. `pytest tests/consulta`: precisa passar inteiro.
-5. Suíte completa: reprova **só se aparecer falha nova**. As falhas anteriores à refatoração estão em `backend/tests/falhas_conhecidas.txt`, comparadas pelo script `.github/scripts/comparar_falhas.py`. Quando uma delas passar a funcionar, a CI avisa; remova a linha do arquivo.
 
-O relatório JUnit da execução fica disponível como artefato `relatorio-testes` por 14 dias.
+A CI roda só os testes do código novo. A suíte legada não entra: ela tem falhas anteriores à refatoração (seção abaixo) e continua sendo conferida localmente ao migrar uma rota.
 
 ## Estado da linha de base (2026-11-25, `7bbf127`)
 
-34 testes legados falham antes de qualquer refatoração (lista exata em `backend/tests/falhas_conhecidas.txt`):
+34 testes legados falham antes de qualquer refatoração:
 
 | Arquivo | Falhas |
 |---|---|

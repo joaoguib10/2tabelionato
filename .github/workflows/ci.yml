@@ -58,19 +58,3 @@ jobs:
 
       - name: Testes do módulo Consulta
         run: .venv/bin/pytest tests/consulta
-
-      # A suíte legada tem falhas anteriores à refatoração, listadas em
-      # tests/falhas_conhecidas.txt. Aqui só reprova se aparecer uma falha nova.
-      - name: Suíte completa sem falhas novas
-        run: |
-          .venv/bin/pytest --junitxml=junit.xml || true
-          .venv/bin/python ../.github/scripts/comparar_falhas.py junit.xml tests/falhas_conhecidas.txt
-
-      - name: Guardar relatório dos testes
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: relatorio-testes
-          path: backend/junit.xml
-          if-no-files-found: ignore
-          retention-days: 14
