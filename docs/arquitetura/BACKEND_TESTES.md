@@ -60,9 +60,21 @@ Como o comportamento não pode mudar, cada migração passa por quatro conferên
 
 O lint (`ruff`) ainda é necessário depois da comparação por AST: ela não detecta, por exemplo, uma função renomeada que passou a colidir com uma variável local.
 
+## Integração contínua (GitHub Actions)
+
+O workflow `.github/workflows/ci.yml` roda em todo push e pull request, no job **Backend**:
+
+1. Instala `requirements.txt`, as ferramentas do `requirements-dev.txt` e o `rarfile`. O `openai-whisper` (e o PyTorch) fica de fora: só é importado dentro das funções da Ata, e a suíte dá o mesmo resultado sem ele.
+2. `ruff` e `black` no código novo (`app/consulta`, `app/shared`, `tests/consulta`).
+3. `lint-imports` (contratos de arquitetura) e `pyright` (tipos e portas).
+4. `pytest tests/consulta`: precisa passar inteiro.
+5. Suíte completa: reprova **só se aparecer falha nova**. As falhas anteriores à refatoração estão em `backend/tests/falhas_conhecidas.txt`, comparadas pelo script `.github/scripts/comparar_falhas.py`. Quando uma delas passar a funcionar, a CI avisa; remova a linha do arquivo.
+
+O relatório JUnit da execução fica disponível como artefato `relatorio-testes` por 14 dias.
+
 ## Estado da linha de base (2026-11-25, `7bbf127`)
 
-34 testes legados falham antes de qualquer refatoração:
+34 testes legados falham antes de qualquer refatoração (lista exata em `backend/tests/falhas_conhecidas.txt`):
 
 | Arquivo | Falhas |
 |---|---|

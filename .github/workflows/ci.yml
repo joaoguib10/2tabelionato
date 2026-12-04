@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, arquitetura, tipos e testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-legacy.txt
+
+      # O venv fica em backend/.venv, o mesmo caminho do ambiente local e da
+      # configuração do pyright no pyproject.toml.
+      # openai-whisper (e o PyTorch que ele traz) fica de fora: só é importado
+      # dentro das funções da Ata e nenhum teste o carrega. O rarfile vem do
+      # requirements-legacy.txt.
+      - name: Instalar dependências
+        run: |
+          python -m venv .venv
+          grep -v '^-r' ../requirements-dev.txt > "$RUNNER_TEMP/ferramentas.txt"
+          grep -E '^rarfile' ../requirements-legacy.txt >> "$RUNNER_TEMP/ferramentas.txt"
+          .venv/bin/pip install -r ../requirements.txt -r "$RUNNER_TEMP/ferramentas.txt"
+
+      # O legado ainda não segue as regras novas de lint; só o código migrado é cobrado.
+      - name: Lint e formatação do código novo
+        run: |
+          .venv/bin/ruff check app/consulta app/shared tests/consulta
+          .venv/bin/black --check app/consulta app/shared tests/consulta
+
+      - name: Contratos de arquitetura (import-linter)
+        run: .venv/bin/lint-imports --config ../pyproject.toml
+
+      - name: Tipos e contratos das portas (pyright)
+        run: .venv/bin/pyright -p ../pyproject.toml
+
+      - name: Testes do módulo Consulta
+        run: .venv/bin/pytest tests/consulta
+
+      # A suíte legada tem falhas anteriores à refatoração, listadas em
+      # tests/falhas_conhecidas.txt. Aqui só reprova se aparecer uma falha nova.
+      - name: Suíte completa sem falhas novas
+        run: |
+          .venv/bin/pytest --junitxml=junit.xml || true
+          .venv/bin/python ../.github/scripts/comparar_falhas.py junit.xml tests/falhas_conhecidas.txt
+
+      - name: Guardar relatório dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-testes
+          path: backend/junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
