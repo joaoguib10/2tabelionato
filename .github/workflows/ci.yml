@@ -14,9 +14,24 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (lint, arquitetura, tipos e testes)
+    # Cada verificação vira um job separado na aba Actions e roda em paralelo.
+    name: ${{ matrix.nome }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Lint e formatação
+            comando: |
+              .venv/bin/ruff check app/consulta app/shared tests/consulta
+              .venv/bin/black --check app/consulta app/shared tests/consulta
+          - nome: Arquitetura (import-linter)
+            comando: .venv/bin/lint-imports --config ../pyproject.toml
+          - nome: Tipos (pyright)
+            comando: .venv/bin/pyright -p ../pyproject.toml
+          - nome: Testes do módulo Consulta
+            comando: .venv/bin/pytest tests/consulta
     defaults:
       run:
         working-directory: backend
@@ -44,17 +59,5 @@ jobs:
           grep -E '^rarfile' ../requirements-legacy.txt >> "$RUNNER_TEMP/ferramentas.txt"
           .venv/bin/pip install -r ../requirements.txt -r "$RUNNER_TEMP/ferramentas.txt"
 
-      # O legado ainda não segue as regras novas de lint; só o código migrado é cobrado.
-      - name: Lint e formatação do código novo
-        run: |
-          .venv/bin/ruff check app/consulta app/shared tests/consulta
-          .venv/bin/black --check app/consulta app/shared tests/consulta
-
-      - name: Contratos de arquitetura (import-linter)
-        run: .venv/bin/lint-imports --config ../pyproject.toml
-
-      - name: Tipos e contratos das portas (pyright)
-        run: .venv/bin/pyright -p ../pyproject.toml
-
-      - name: Testes do módulo Consulta
-        run: .venv/bin/pytest tests/consulta
+      - name: ${{ matrix.nome }}
+        run: ${{ matrix.comando }}

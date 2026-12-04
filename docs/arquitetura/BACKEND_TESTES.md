@@ -62,7 +62,7 @@ O lint (`ruff`) ainda é necessário depois da comparação por AST: ela não de
 
 ## Integração contínua (GitHub Actions)
 
-O workflow `.github/workflows/ci.yml` roda em todo push e pull request, no job **Backend**:
+O workflow `.github/workflows/ci.yml` roda em todo push e pull request. Cada verificação é um job separado (matriz), exibido à parte na aba Actions e executado em paralelo; todos instalam as mesmas dependências:
 
 1. Instala `requirements.txt`, as ferramentas do `requirements-dev.txt` e o `rarfile`. O `openai-whisper` (e o PyTorch) fica de fora: só é importado dentro das funções da Ata, e a suíte dá o mesmo resultado sem ele.
 2. `ruff` e `black` no código novo (`app/consulta`, `app/shared`, `tests/consulta`).
