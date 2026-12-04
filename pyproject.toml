@@ -9,4 +9,96 @@ target-version = "py312"
 exclude = ["backend/.venv"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM", "C90"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+# Legado em migração: mantém só as regras básicas até o módulo ser refatorado.
+"backend/app/routers/**" = ["B", "UP", "SIM", "C90"]
+"backend/app/services/**" = ["B", "UP", "SIM", "C90"]
+"backend/app/prompts/**" = ["B", "UP", "SIM", "C90"]
+"backend/app/repositories/**" = ["B", "UP", "SIM", "C90"]
+# Arquivos legados da raiz de app/, um a um: "*" também casaria com subpastas.
+"backend/app/__init__.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/auth.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/config.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/database.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/dependencies.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/models.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/permissions.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/schemas.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/search_text.py" = ["B", "UP", "SIM", "C90"]
+"backend/app/security.py" = ["B", "UP", "SIM", "C90"]
+"backend/main.py" = ["B", "UP", "SIM", "C90"]
+"backend/alembic/**" = ["B", "UP", "SIM", "C90"]
+"backend/scripts/**" = ["B", "UP", "SIM", "C90"]
+"backend/tests/test_*.py" = ["B", "UP", "SIM", "C90"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Padrão do FastAPI: dependências declaradas como valor padrão dos parâmetros.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Camadas dos módulos: api -> infrastructure -> application -> domain"
+type = "layers"
+containers = ["app.consulta"]
+layers = ["api", "infrastructure", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "Domínio e aplicação não dependem de framework, banco, IA nem legado"
+type = "forbidden"
+source_modules = ["app.consulta.domain", "app.consulta.application"]
+forbidden_modules = [
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "httpx",
+    "google",
+    "app.models",
+    "app.schemas",
+    "app.config",
+    "app.database",
+    "app.dependencies",
+    "app.routers",
+    "app.services",
+]
+
+[[tool.importlinter.contracts]]
+name = "Só a ACL do provedor de IA conhece o SDK e os detalhes do fornecedor"
+type = "forbidden"
+source_modules = [
+    "app.consulta.domain",
+    "app.consulta.application",
+    "app.consulta.infrastructure.repositories",
+]
+forbidden_modules = ["google", "app.consulta.infrastructure.ia"]
+
+[[tool.importlinter.contracts]]
+name = "Código novo não chama lógica legada (só a base: models, database, auth, config)"
+type = "forbidden"
+source_modules = ["app.consulta", "app.shared"]
+# Só imports diretos: a base permitida (app.models) pode usar o que precisar.
+allow_indirect_imports = true
+forbidden_modules = [
+    "app.routers",
+    "app.services",
+    "app.prompts",
+    "app.schemas",
+    "app.repositories",
+    "app.search_text",
+    "app.permissions",
+]
+
+[tool.pyright]
+# Só o código novo: o legado não tem tipagem suficiente para o verificador.
+include = ["backend/app/consulta", "backend/app/shared"]
+extraPaths = ["backend"]
+venvPath = "backend"
+venv = ".venv"
+pythonVersion = "3.12"

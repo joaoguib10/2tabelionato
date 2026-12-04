@@ -1,6 +1,9 @@
 # Documentação do Tabeleão
 
 - `arquitetura/`: base funcional e registros técnicos da arquitetura.
+  - `arquitetura/BACKEND_CAMADAS.md`: especificação obrigatória de camadas, responsabilidades e regra de dependência para código novo ou refatorado do backend.
+  - `arquitetura/BACKEND_TESTES.md`: como testar cada camada e estado da linha de base da suíte.
+  - `arquitetura/CONSULTA_MODULO.md`: como ficou o módulo Consulta migrado (estrutura, diagramas, verificação e pendências).
   - `arquitetura/ENDURECIMENTO.md`: controles de segurança, sessão, banco e operação do piloto.
   - `arquitetura/ANALISE_DOCUMENTAL_V2.md`: proposta de caso persistente, chat e fila documental.
   - `arquitetura/IA_EXTERNA_ACERVOS_E_ANALISE_PRIVADA.md`: separação do acervo institucional externo e análise de casos com ocultação local, isolamento, retenção e critérios de aceite.
